@@ -7,9 +7,9 @@
 
 Exact CP-SAT models for the [optimaru](https://github.com/optimaru/optimaru)
 use cases. Each use case takes the same problem model and the same constraint
-selection as its `optimaru` counterpart, and every result is rescored by the
-engine's own `constraint_costs`, so a metaheuristic run and an exact run can be
-compared score for score.
+selection as its `optimaru` counterpart. The engine scores each result with
+`constraint_costs` so you can compare the exact and metaheuristic solutions on
+the same scale.
 
 It is released on GitHub, not on PyPI. Install a release tag:
 

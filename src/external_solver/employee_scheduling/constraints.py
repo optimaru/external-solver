@@ -988,6 +988,8 @@ def registry_for(constraints: Iterable[Any]) -> ScheduleRegistry:
 
 # Every constraint at its defaults, in the engine catalog's order
 # (constraint_info(): the eight defaults first), so catalog() lists the same
-# rows in the same order.
+# rows in the same order. A row of a newer engine that this model does not know (e.g.
+# disruption_cost, which needs a reference plan) is left out of the catalog; picking it
+# is refused like any unknown constraint.
 _SPEC_BY_NAME = {spec_class.name: spec_class for spec_class in domain.SPEC_CLASSES}
-REGISTRY = registry_for(_SPEC_BY_NAME[row.name]() for row in constraint_info())
+REGISTRY = registry_for(_SPEC_BY_NAME[row.name]() for row in constraint_info() if row.name in _SPEC_BY_NAME)

@@ -56,3 +56,9 @@ extend-exclude = ["tests"]
 
 [tool.ruff.lint]
 extend-select = ["I"]
+
+[tool.coverage.report]
+exclude_also = [
+  # Abstract hooks the concrete constraint classes override; the base is never called.
+  "raise NotImplementedError",
+]

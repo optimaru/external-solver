@@ -31,5 +31,5 @@ jobs:
         with:
           title: external-solver
           lcov: coverage/lcov.info
-          min-lines: 0
-          min-functions: 0
+          min-lines: 97
+          min-functions: 99

@@ -501,3 +501,10 @@ def test_the_same_literal_pick_on_soft_is_accepted(level, offset) -> None:
     expected = (0, 0, -10000 + offset) if level == "soft" else (0, offset, -10000)
     assert cpsat == engine == expected
     assert solved.lines[0].job_ids == ["J"]
+
+
+def test_lines_without_operators_are_refused() -> None:
+    problem = _two_line_problem()
+    problem.operators = []
+    with pytest.raises(ValueError, match="at least one operator is required"):
+        solve(problem, time_limit_seconds=1)

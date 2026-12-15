@@ -24,6 +24,7 @@ from optimaru.project_job_scheduling.models import (
     ResourceModel,
     ResourceRequirementModel,
 )
+from external_solver import NoSolutionError
 from external_solver.project_job_scheduling import catalog, solve
 from optimaru.project_job_scheduling import calculate_score
 
@@ -509,3 +510,46 @@ def test_the_same_literal_pick_on_soft_is_accepted(level, offset) -> None:
         solved.score_medium * MEDIUM_UNIT + solved.score_soft,
     )
     assert reported == tuple(engine)
+
+
+@pytest.mark.parametrize(
+    ("mode_id", "delay", "message"),
+    [
+        (None, 0, "needs execution_mode_id and delay"),
+        ("m", None, "needs execution_mode_id and delay"),
+        ("nope", 0, "has an invalid mode"),
+    ],
+)
+def test_a_pinned_allocation_needs_a_valid_mode_and_delay(mode_id, delay, message) -> None:
+    problem = _parity_problem()
+    allocation = problem.allocations[1]
+    allocation.pinned, allocation.execution_mode_id, allocation.delay = True, mode_id, delay
+    with pytest.raises(ValueError, match=message):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_a_pinned_allocation_keeps_its_mode_and_delay() -> None:
+    problem = _parity_problem()
+    allocation = problem.allocations[1]
+    allocation.pinned, allocation.execution_mode_id, allocation.delay = True, "m", 3
+    solved = solve(problem, time_limit_seconds=5)
+    assert (solved.allocations[1].execution_mode_id, solved.allocations[1].delay) == ("m", 3)
+
+
+def test_strict_resources_turn_an_over_capacity_instance_infeasible() -> None:
+    # Both jobs need 13 of the 10 non-renewable units: the reference model scores
+    # it as a hard violation, the strict benchmark hook refuses it outright.
+    problem = _parity_problem()
+    assert solve(problem, time_limit_seconds=5).score_hard < 0
+    with pytest.raises(NoSolutionError) as refused:
+        solve(problem, time_limit_seconds=5, _strict_resources=True)
+    assert refused.value.infeasible
+
+
+def test_strict_resources_keep_renewable_capacity() -> None:
+    problem = _parity_problem()
+    problem.resources[1].capacity = 20  # non-renewable fits; the renewable one (7 + 5 > 10) forces a sequence
+    solved = solve(problem, time_limit_seconds=5, _strict_resources=True)
+    assert solved.score_hard == 0
+    a, b = solved.allocations
+    assert a.end_date <= b.start_date or b.end_date <= a.start_date

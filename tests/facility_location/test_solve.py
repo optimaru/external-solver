@@ -396,3 +396,17 @@ def test_an_offset_that_is_zero_as_a_double_is_accepted_like_the_engine(offset) 
     plain = solve(_three_by_three(), time_limit_seconds=5, constraints=[FacilityCapacityCost()])
     assert (solved.score_hard, solved.score_soft) == (plain.score_hard, plain.score_soft)
 
+
+
+def test_consumers_without_facilities_are_refused() -> None:
+    problem = _parity_problem()
+    problem.facilities = []
+    with pytest.raises(ValueError, match="at least one facility is required"):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_without_consumers_no_facility_opens_and_nothing_costs() -> None:
+    problem = _parity_problem()
+    problem.consumers = []
+    solved = solve(problem, time_limit_seconds=5)
+    assert (solved.score_hard, solved.score_soft) == (0, 0)

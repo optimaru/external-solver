@@ -105,3 +105,10 @@ uv sync
 uv run pytest -q
 uv run ruff check src && uv run ruff format --check src
 ```
+
+Coverage: `uv run pytest -q --cov=external_solver --cov-report=term-missing` prints
+line coverage per file; add `--cov-report=lcov:coverage/lcov.info` for the LCOV
+file CI reads. CI writes a line and function coverage table to the job summary of
+the `ubuntu-latest, 3.14` test job and fails when either total drops below the
+minimum set in `.github/workflows/ci.yml`. The tests run solves with wall-clock
+limits, so on a busy machine some can fail for lack of CPU time.

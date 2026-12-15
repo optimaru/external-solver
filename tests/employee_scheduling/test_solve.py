@@ -768,3 +768,21 @@ def test_solve_request_reads_the_request_under_the_engine_names(monkeypatch) -> 
     assert keywords_of(later)[2] == 11
     later.random_seed = 13
     assert keywords_of(later)[2] == 13
+
+
+def test_location_imbalance_is_fractional_only_as_a_root_of_squares() -> None:
+    # "ssd" is a square root, so it cannot be hard; "gap" counts whole shifts and can.
+    with pytest.raises(ValueError, match="fractional"):
+        solve(_problem([domain.LocationImbalanceCost(level="hard", metric="ssd")]), time_limit_seconds=1)
+    problem = _problem([domain.LocationImbalanceCost(level="hard", metric="gap", tolerance=1)])
+    solved = solve(problem, time_limit_seconds=5)
+    assert len(solved.model_input.shifts) == len(problem.model_input.shifts)
+
+
+def test_score_reads_the_engine_verdict_and_refuses_a_selection() -> None:
+    from external_solver.employee_scheduling.constraints import score
+
+    verdict = score({"hard": -2, "soft": -7.5})
+    assert (verdict.hard, verdict.soft) == (-2, -7.5)
+    with pytest.raises(ValueError, match="part of the request"):
+        score({"hard": 0, "soft": 0}, constraints=[])

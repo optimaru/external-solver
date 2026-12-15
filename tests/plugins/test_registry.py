@@ -864,3 +864,17 @@ def test_an_offset_needs_a_plugin_with_per_unit_terms(monkeypatch) -> None:
     assert objective.solve(solver) == cp_model.OPTIMAL
     # capacity: 3 + 1; capacity#2 (threshold at 2): 1 + 0.
     assert objective.score(solver) == {"hard": -5, "soft": 0}
+
+
+def test_an_instance_view_reads_everything_else_from_the_objective() -> None:
+    from external_solver._plugins import InstanceObjective
+
+    model = cp_model.CpModel()
+    objective = ObjectiveBuilder(model, ("hard", "soft"), SPECS)
+    view = InstanceObjective(objective, "capacity", "capacity")
+
+    assert view.model is model
+    assert view.levels == ("hard", "soft")
+    assert view.terms is objective.terms
+    with pytest.raises(AttributeError):
+        view.no_such_attribute

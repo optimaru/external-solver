@@ -451,3 +451,10 @@ def test_the_same_literal_pick_on_soft_is_accepted(offset) -> None:
     )
     solved = solve(problem, time_limit_seconds=5, constraints=picks)
     assert (solved.score_hard, solved.score_soft) == best
+
+
+def test_matches_without_rounds_are_refused() -> None:
+    problem = _parity_problem()
+    problem.rounds = []
+    with pytest.raises(ValueError, match="at least one round is required"):
+        solve(problem, time_limit_seconds=1)

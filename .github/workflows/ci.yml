@@ -23,4 +23,13 @@ jobs:
           uv run ruff check src
           uv run ruff format --check src
       - name: Test
-        run: uv run pytest -q
+        run: uv run pytest -q --cov=external_solver --cov-report=lcov:coverage/lcov.info
+      # One coverage table, from one cell of the matrix: the others run the same tests.
+      - name: Coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        uses: optimaru/.github/actions/coverage@main
+        with:
+          title: external-solver
+          lcov: coverage/lcov.info
+          min-lines: 0
+          min-functions: 0

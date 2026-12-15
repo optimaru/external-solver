@@ -418,3 +418,42 @@ def test_the_same_literal_pick_on_soft_is_accepted(offset) -> None:
     )
     solved = solve(problem, time_limit_seconds=5, constraints=picks)
     assert (solved.score_hard, solved.score_soft) == best
+
+
+def test_jobs_without_crews_are_refused() -> None:
+    problem = _parity_problem()
+    problem.crews = []
+    with pytest.raises(ValueError, match="at least one crew is required"):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_a_window_without_business_days_is_refused() -> None:
+    problem = _parity_problem()
+    problem.from_date, problem.to_date = date(2026, 1, 10), date(2026, 1, 12)  # Saturday, Sunday
+    with pytest.raises(ValueError, match="contains no business day"):
+        solve(problem, time_limit_seconds=1)
+
+
+@pytest.mark.parametrize(
+    ("crew_id", "start_date", "message"),
+    [
+        (None, date(2026, 1, 5), "needs crew_id and start_date"),
+        ("c0", None, "needs crew_id and start_date"),
+        ("nobody", date(2026, 1, 5), "has an invalid assignment"),
+        ("c0", date(2026, 1, 10), "has an invalid assignment"),
+    ],
+)
+def test_a_pinned_job_needs_a_valid_crew_and_day(crew_id, start_date, message) -> None:
+    problem = _parity_problem()
+    job = problem.jobs[1]
+    job.pinned, job.crew_id, job.start_date = True, crew_id, start_date
+    with pytest.raises(ValueError, match=message):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_a_pinned_job_keeps_its_crew_and_day() -> None:
+    problem = _parity_problem()
+    job = problem.jobs[1]
+    job.pinned, job.crew_id, job.start_date = True, "c1", date(2026, 1, 6)
+    solved = solve(problem, time_limit_seconds=5)
+    assert (solved.jobs[1].crew_id, solved.jobs[1].start_date) == ("c1", date(2026, 1, 6))

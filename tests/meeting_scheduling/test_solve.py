@@ -498,3 +498,30 @@ def test_the_same_literal_pick_on_soft_or_medium_is_accepted(offset, level) -> N
     )
     solved = solve(problem, time_limit_seconds=5, constraints=picks)
     assert (solved.score_hard, solved.score_soft) == pytest.approx(best)
+
+
+def test_assignments_without_grains_or_rooms_are_refused() -> None:
+    problem = _parity_problem()
+    problem.rooms = []
+    with pytest.raises(ValueError, match="time_grains and rooms are required"):
+        solve(problem, time_limit_seconds=1)
+
+
+@pytest.mark.parametrize(
+    ("grain_room", "message"),
+    [(None, "needs grain_room"), (99, "has invalid grain_room")],
+)
+def test_a_pinned_assignment_needs_a_valid_grain_room(grain_room, message) -> None:
+    problem = _parity_problem()
+    problem.meeting_assignments[0].pinned = True
+    problem.meeting_assignments[0].grain_room = grain_room
+    with pytest.raises(ValueError, match=message):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_a_pinned_assignment_keeps_its_grain_room() -> None:
+    problem = _parity_problem()
+    problem.meeting_assignments[2].pinned = True
+    problem.meeting_assignments[2].grain_room = 5  # grain 2, large room
+    solved = solve(problem, time_limit_seconds=5)
+    assert solved.meeting_assignments[2].grain_room == 5

@@ -555,3 +555,19 @@ def test_the_same_literal_pick_on_soft_is_accepted(level, offset) -> None:
         assert _engine_solve(core, selection) == tuple(engine), layout
         folded = levels["medium"] * domain.MEDIUM_SCALE + levels["soft"]
         assert (levels["hard"], folded) == tuple(engine), layout
+
+
+def test_assignments_without_teams_are_refused() -> None:
+    problem = _parity_problem()
+    problem.teams = []
+    with pytest.raises(ValueError, match="at least one team is required"):
+        solve(problem, time_limit_seconds=1)
+
+
+@pytest.mark.parametrize("team", [None, 99])
+def test_a_pinned_assignment_needs_a_valid_team(team) -> None:
+    problem = _parity_problem()
+    problem.team_assignments[0].pinned = True
+    problem.team_assignments[0].team = team
+    with pytest.raises(ValueError, match="needs a valid team"):
+        solve(problem, time_limit_seconds=1)

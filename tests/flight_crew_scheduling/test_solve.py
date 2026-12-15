@@ -422,3 +422,31 @@ def test_the_same_literal_pick_on_soft_is_accepted(offset) -> None:
     )
     solved = solve(problem, time_limit_seconds=5, constraints=picks)
     assert (solved.score_hard, solved.score_soft) == best
+
+
+def test_duties_without_employees_are_refused() -> None:
+    problem = _parity_problem()
+    problem.employees = []
+    with pytest.raises(ValueError, match="at least one employee is required"):
+        solve(problem, time_limit_seconds=1)
+
+
+@pytest.mark.parametrize(
+    ("employee", "message"),
+    [(None, "needs an employee"), ("nobody", "has an unknown employee")],
+)
+def test_a_pinned_duty_needs_a_known_employee(employee, message) -> None:
+    problem = _parity_problem()
+    problem.flight_assignments[0].pinned = True
+    problem.flight_assignments[0].employee = employee
+    with pytest.raises(ValueError, match=message):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_a_pinned_duty_keeps_its_employee() -> None:
+    problem = _parity_problem()
+    # e0 has no cabin skill: only the pin puts them on a0.
+    problem.flight_assignments[0].pinned = True
+    problem.flight_assignments[0].employee = "e0"
+    solved = solve(problem, time_limit_seconds=5)
+    assert solved.flight_assignments[0].employee == "e0"

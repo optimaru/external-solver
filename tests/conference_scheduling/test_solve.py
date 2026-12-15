@@ -500,3 +500,27 @@ def test_the_same_literal_pick_on_soft_is_accepted(offset) -> None:
     )
     solved = solve(problem, time_limit_seconds=5, constraints=picks)
     assert (solved.score_hard, solved.score_soft) == pytest.approx(best)
+
+
+def test_talks_without_timeslots_or_rooms_are_refused() -> None:
+    problem = _parity_problem()
+    problem.rooms = []
+    with pytest.raises(ValueError, match="at least one timeslot and room"):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_a_pinned_talk_needs_a_valid_slot_room() -> None:
+    problem = _parity_problem()
+    problem.talks[0].pinned = True
+    problem.talks[0].slot_room = -1
+    with pytest.raises(ValueError, match="needs a valid slot_room"):
+        solve(problem, time_limit_seconds=1)
+
+
+def test_a_pinned_talk_keeps_its_slot_room() -> None:
+    problem = _parity_problem()
+    last = len(problem.timeslots) * len(problem.rooms) - 1
+    problem.talks[0].pinned = True
+    problem.talks[0].slot_room = last
+    solved = solve(problem, time_limit_seconds=5)
+    assert solved.talks[0].slot_room == last
